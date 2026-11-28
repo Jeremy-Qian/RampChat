@@ -175,32 +175,41 @@ def chat():
         with st.expander("Settings"):
             if st.button("Set Pfp"):
                 st.session_state.show_avatar_picker = True
-                if st.session_state.get("show_avatar_picker", False):
-                    st.markdown("### Select Your Avatar")
+                st.session_state.pop("avatar_choice", None)
 
-                    current_idx = 0
-                    current_avatar = get_user_avatar(st.session_state.username)
-                    if current_avatar in AVATAR_OPTIONS:
-                        current_idx = AVATAR_OPTIONS.index(current_avatar)
+            if st.session_state.get("show_avatar_picker", False):
+                st.markdown("### Select Your Avatar")
 
-                    selected = st.radio(
-                        "Choose:",
-                        AVATAR_OPTIONS,
-                        index=current_idx,
-                        horizontal=True,
-                        label_visibility="collapsed",
-                    )
+                old_avatar = get_user_avatar(st.session_state.username)
+                current_idx = (
+                    AVATAR_OPTIONS.index(old_avatar)
+                    if old_avatar in AVATAR_OPTIONS
+                    else 0
+                )
 
-                    col_confirm, col_cancel = st.columns([1, 1])
-                    with col_confirm:
-                        if st.button("**Confirm**"):
-                            update_user_avatar(st.session_state.username, selected)
-                            st.session_state.show_avatar_picker = False
-                            st.rerun()
-                    with col_cancel:
-                        if st.button("Cancel"):
-                            st.session_state.show_avatar_picker = False
-                            st.rerun()
+                st.radio(
+                    "Choose:",
+                    AVATAR_OPTIONS,
+                    index=current_idx,
+                    horizontal=True,
+                    label_visibility="collapsed",
+                    key="avatar_choice",
+                )
+
+                col_confirm, col_cancel = st.columns([1, 1])
+                with col_confirm:
+                    if st.button("**Confirm**", key="confirm_avatar"):
+                        update_user_avatar(
+                            st.session_state.username,
+                            st.session_state.avatar_choice,
+                        )
+                        st.session_state.show_avatar_picker = False
+                        st.rerun()
+                with col_cancel:
+                    if st.button("Cancel", key="cancel_avatar"):
+                        st.session_state.show_avatar_picker = False
+                        st.session_state.pop("avatar_choice", None)
+                        st.rerun()
         if st.button("Log Out"):
             st.session_state.logged_in = False
             st.session_state.username = None
