@@ -136,17 +136,18 @@ def create_user_avatar(username, avatar):
 
 def update_user_avatar(username, avatar):
     try:
-        supabase.table("user_avatars").update({"avatar": avatar}).eq(
-            "username", username
-        ).execute()
-    except Exception as e:
-        try:
+        response = (
+            supabase.table("user_avatars")
+            .update({"avatar": avatar})
+            .eq("username", username)
+            .execute()
+        )
+        if not response.data:
             supabase.table("user_avatars").insert(
                 {"username": username, "avatar": avatar}
             ).execute()
-        except Exception as e2:
-            st.error(f"Error updating avatar: {e}")
-            st.error(f"Error creating avatar: {e2}")
+    except Exception as e:
+        st.error(f"Error updating avatar: {e}")
 
 
 def get_all_user_avatars():
@@ -157,6 +158,32 @@ def get_all_user_avatars():
     except Exception:
         pass
     return {}
+
+
+@st.dialog("Select Your Avatar")
+def avatar_picker_dialog(username):
+    current_avatar = get_user_avatar(username)
+    current_idx = (
+        AVATAR_OPTIONS.index(current_avatar) if current_avatar in AVATAR_OPTIONS else 0
+    )
+
+    selected = st.radio(
+        "Choose:",
+        AVATAR_OPTIONS,
+        index=current_idx,
+        horizontal=True,
+        label_visibility="collapsed",
+        key="avatar_choice",
+    )
+
+    col_confirm, col_cancel = st.columns([1, 1])
+    with col_confirm:
+        if st.button("Confirm", key="confirm_avatar"):
+            update_user_avatar(username, selected)
+            st.rerun()
+    with col_cancel:
+        if st.button("Cancel", key="cancel_avatar"):
+            st.rerun()
 
 
 def chat():
@@ -174,42 +201,8 @@ def chat():
         # Move "Set Pfp" and "Log Out" to the sidebar
         with st.expander("Settings"):
             if st.button("Set Pfp"):
-                st.session_state.show_avatar_picker = True
                 st.session_state.pop("avatar_choice", None)
-
-            if st.session_state.get("show_avatar_picker", False):
-                st.markdown("### Select Your Avatar")
-
-                old_avatar = get_user_avatar(st.session_state.username)
-                current_idx = (
-                    AVATAR_OPTIONS.index(old_avatar)
-                    if old_avatar in AVATAR_OPTIONS
-                    else 0
-                )
-
-                st.radio(
-                    "Choose:",
-                    AVATAR_OPTIONS,
-                    index=current_idx,
-                    horizontal=True,
-                    label_visibility="collapsed",
-                    key="avatar_choice",
-                )
-
-                col_confirm, col_cancel = st.columns([1, 1])
-                with col_confirm:
-                    if st.button("**Confirm**", key="confirm_avatar"):
-                        update_user_avatar(
-                            st.session_state.username,
-                            st.session_state.avatar_choice,
-                        )
-                        st.session_state.show_avatar_picker = False
-                        st.rerun()
-                with col_cancel:
-                    if st.button("Cancel", key="cancel_avatar"):
-                        st.session_state.show_avatar_picker = False
-                        st.session_state.pop("avatar_choice", None)
-                        st.rerun()
+                avatar_picker_dialog(st.session_state.username)
         if st.button("Log Out"):
             st.session_state.logged_in = False
             st.session_state.username = None
