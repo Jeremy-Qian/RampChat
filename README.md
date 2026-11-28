@@ -1,4 +1,6 @@
 # RampChat
+
 Server for Rampions to communicate.
+
 > [!CAUTION]  
-> The database has been shut down after inactivity. DO NOT USE!
+> Not for people who don't know what this is.
